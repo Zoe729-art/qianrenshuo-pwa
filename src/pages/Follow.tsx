@@ -14,7 +14,6 @@ import {
   requestFollow,
   respondFollow,
   setFollowerGrant,
-  simulateApproveMine,
   unfollow,
   UNFOLLOW_REMAIN_DAYS,
   useDB,
@@ -383,9 +382,6 @@ export function FollowsPage({ initial }: { initial?: string }) {
                         <div className="cell-title">{db.users[f.toUserId].nickname}</div>
                         <div className="cell-sub">{relTime(f.requestedAt)}申请</div>
                       </div>
-                      <button className="btn small" onClick={() => simulateApproveMine(f.toUserId)}>
-                        （演示）对方同意
-                      </button>
                     </div>
                   ))}
                 </div>

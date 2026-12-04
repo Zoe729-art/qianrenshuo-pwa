@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AGE_RANGES, AVATARS, CITIES, pick, randomNickname } from '../data/constants'
-import { currentDevice, finishOnboarding, login, sendCode, useDB, validateNickname } from '../api/mock'
+import { finishOnboarding, login, sendCode, useDB, validateNickname } from '../api/mock'
 import { Avatar, Switch } from '../components/ui'
 import { useNav } from '../nav'
 import { Icon } from '../components/doodle'
@@ -87,7 +87,7 @@ export default function Onboarding() {
                 const r = await sendCode(phone)
                 setIsNew(r.isNewAccount)
                 setSent(true)
-                nav.toast('验证码已发送（原型固定为 123456）')
+                nav.toast('验证码已发送')
               } catch (e) {
                 setErr((e as Error).message)
               } finally {
@@ -107,7 +107,7 @@ export default function Onboarding() {
               try {
                 const r = await login(phone, code)
                 if (r.isNew) setStep('consent')
-                else nav.toast(`已在${currentDevice().name}登录`)
+                else nav.toast('登录成功')
               } catch (e) {
                 setErr((e as Error).message)
               } finally {
@@ -118,9 +118,6 @@ export default function Onboarding() {
             {busy ? '登录中…' : '登录'}
           </button>
         )}
-        <div className="ob-tip muted small">
-          演示：13812345678 是有数据的老账号；13900000000 注销未满 180 天；13700000000 注销已满 180 天（可重新注册，主页会挂标记）；其他号码会新建账号
-        </div>
       </div>
     )
 

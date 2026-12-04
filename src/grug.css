@@ -39,26 +39,9 @@ body {
   background: #e9dccf;
 }
 
-.phone-screen,
-.statusbar,
+.app,
 .sticky-tabs {
   background: var(--bg);
-}
-
-/* 手绘状态栏：时间用手写体 */
-.statusbar {
-  font-family: var(--hand);
-  font-size: 18px;
-}
-
-.sb-sig i,
-.sb-bat::after {
-  background: var(--ink);
-}
-
-.sb-bat {
-  border-color: var(--ink);
-  border-radius: 5px 4px 6px 4px;
 }
 
 /* ---------- 文字 ---------- */
@@ -76,7 +59,6 @@ body {
 .topic-hero-name,
 .invite-hero-name,
 .account-phone,
-.stage-title,
 .portrait-head .b,
 .fold-head b,
 .section-label,
@@ -211,10 +193,6 @@ a,
   color: var(--ink);
   top: -6px;
   right: -6px;
-}
-
-.home-indicator {
-  background: var(--ink);
 }
 
 /* ---------- 按钮与控件 ---------- */
@@ -989,38 +967,6 @@ a,
 
 .card .ym {
   background: var(--bg);
-}
-
-/* 原型外框 */
-.phone {
-  background: #2a2722;
-  box-shadow:
-    0 0 0 2px #1d1b16,
-    8px 10px 0 rgba(29, 27, 22, 0.18);
-}
-
-.stage-side {
-  color: var(--ink2);
-}
-
-.stage-title {
-  font-size: 26px;
-}
-
-.device-opt {
-  background: rgba(251, 244, 236, 0.7);
-  border: 1.5px solid transparent;
-}
-
-.device-opt.on {
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  box-shadow: var(--shadow);
-}
-
-.stage-account {
-  background: rgba(251, 244, 236, 0.7);
-  border: 1.5px dashed var(--ink);
 }
 
 /* ---------- 关注（D31） ---------- */

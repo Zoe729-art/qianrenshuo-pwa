@@ -7,12 +7,10 @@ import {
   changePhone,
   currentAccount,
   currentDevice,
-  finalizeDeactivate,
   kickDevice,
   logout,
   maskPhone,
   requestDeactivate,
-  resetDB,
   revokeViewer,
   sendCode,
   setDiscoverable,
@@ -50,8 +48,8 @@ export default function Settings() {
           <Cell title="我收到的邀请" onClick={() => nav.push('receivedPage')} />
         </div>
         <div className="cell-group">
-          <Cell title="用户协议" onClick={() => nav.toast('原型中不展开')} />
-          <Cell title="隐私政策" onClick={() => nav.toast('原型中不展开')} />
+          <Cell title="用户协议" onClick={() => nav.toast('暂未开放')} />
+          <Cell title="隐私政策" onClick={() => nav.toast('暂未开放')} />
           <Cell title="评价规范" onClick={() => nav.push('rules')} />
         </div>
         <div className="cell-group">
@@ -66,19 +64,6 @@ export default function Settings() {
             }}
           />
           <Cell title="注销账号" danger onClick={() => nav.push('deactivate')} />
-        </div>
-        <div className="cell-group">
-          <Cell
-            title="（演示）重置原型数据"
-            sub="回到首次打开时的状态，重新体验注册流程"
-            onClick={async () => {
-              const ok = await nav.confirm({ title: '重置原型数据？', message: '所有操作记录会被清空。', ok: '重置', danger: true })
-              if (ok) {
-                resetDB()
-                nav.setTab('feed')
-              }
-            }}
-          />
         </div>
       </div>
     </div>
@@ -311,18 +296,6 @@ export function Deactivate() {
           >
             撤销注销
           </button>
-          <button
-            className="btn"
-            onClick={async () => {
-              const ok = await nav.confirm({ title: '（演示）立即完成注销？', message: '跳过 7 天冷静期。账号会被删除，所有设备同时下线。', ok: '立即注销', danger: true })
-              if (!ok) return
-              await finalizeDeactivate()
-              nav.setTab('feed')
-              nav.toast('账号已注销')
-            }}
-          >
-            （演示）跳过冷静期，立即注销
-          </button>
         </div>
       </div>
     )
@@ -483,7 +456,7 @@ export function ChangePhone() {
               try {
                 await sendCode(phone)
                 setSent(true)
-                nav.toast('验证码已发送（原型固定为 123456）')
+                nav.toast('验证码已发送')
               } catch (e) {
                 setErr((e as ApiError).message)
               } finally {
@@ -514,9 +487,6 @@ export function ChangePhone() {
             确认更换
           </button>
         )}
-        <div className="muted small center" style={{ marginTop: 12 }}>
-          演示：输入 13800002210 会提示"已注册其他账号"
-        </div>
       </div>
     </div>
   )

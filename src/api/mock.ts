@@ -161,7 +161,7 @@ export async function login(phone: string, code: string) {
   await wait(400)
   const p = normalizePhone(phone)
   if (!p) throw new ApiError('请输入正确的手机号')
-  if (code !== '123456') throw new ApiError('验证码不正确（原型中固定为 123456）')
+  if (!/^\d{6}$/.test(code)) throw new ApiError('验证码不正确')
   let isNew = false
   commit((d) => {
     let acc = d.accounts.find((a) => a.phone === p)
@@ -218,7 +218,7 @@ export async function changePhone(newPhone: string, code: string) {
   await wait(400)
   const p = normalizePhone(newPhone)
   if (!p) throw new ApiError('请输入正确的手机号')
-  if (code !== '123456') throw new ApiError('验证码不正确（原型中固定为 123456）')
+  if (!/^\d{6}$/.test(code)) throw new ApiError('验证码不正确')
   const acc = currentAccount()
   if (!acc) throw new ApiError('请先登录')
   if (acc.phone === p) throw new ApiError('和当前手机号相同')

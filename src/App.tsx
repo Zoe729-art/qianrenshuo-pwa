@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
-import { currentAccount, currentDevice, maskPhone, switchDevice, useDB } from './api/mock'
-import { DEVICES } from './data/seed'
+import { currentDevice, useDB } from './api/mock'
 import { NavCtx, type Nav, type Route, type Tab } from './nav'
 import Feed from './pages/Feed'
 import Invite, { ReceivedPage } from './pages/Invite'
@@ -100,7 +99,6 @@ export default function App() {
   const stack = stacks[tab]
   const top = stack[stack.length - 1]
   const dev = currentDevice()
-  const acc = currentAccount()
 
   // 换账号或换设备时，回到首页，清空页面栈
   const sessionKey = dev.id + '|' + db.meId
@@ -153,116 +151,53 @@ export default function App() {
   return (
     <NavCtx.Provider value={nav}>
       <Analytics />
-      <div className="stage">
-        <div className="stage-side">
-          <div className="stage-title">《前任说》iOS 可点击原型</div>
-          <div className="stage-sub">V1 + V1.5 话题故事 · 基于 PRD V1.4.6</div>
-          <ul className="stage-tips">
-            <li>
-              验证码固定为 <b>123456</b>
-            </li>
-            <li>所有数据保存在本机浏览器，不连接服务器</li>
-            <li>「我的 → 设置 → 重置原型数据」可重新体验注册</li>
-          </ul>
-          <div className="stage-sub2">模拟多端登录</div>
-          <div className="device-switch">
-            {DEVICES.map((x) => {
-              const logged = !!db.sessions[x.id]
-              return (
-                <button key={x.id} className={'device-opt' + (x.id === dev.id ? ' on' : '')} onClick={() => switchDevice(x.id)}>
-                  <span className="b">{x.name}</span>
-                  <span className="muted small">
-                    {x.platform} · {logged ? '已登录' : '未登录'}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          <div className="stage-account">
-            当前设备：<b>{dev.name}</b>
-            <br />
-            登录账号：{acc ? <b>{maskPhone(acc.phone)}</b> : '未登录'}
-            {acc && (
-              <>
-                <br />
-                账号 ID：<span className="mono-inline">{acc.accountId}</span>
-              </>
-            )}
-          </div>
-          <div className="stage-sub2">推荐体验路径</div>
-          <ol className="stage-tips">
-            <li>用 13812345678 登录老账号，直接看到已有数据</li>
-            <li>切到「iPad Air」：同一账号已登录；切到「小米 14」用同一号码登录，数据一致</li>
-            <li>我的 → 设置 → 账号与设备：查看 / 下线设备、更换手机号</li>
-            <li>用新号码注册：生成匿名昵称 → "可以通过手机号找到我"</li>
-            <li>邀请 → 授权通讯录 → 邀请评价 / 复制链接</li>
-            <li>邀请 → 我收到的 → 接受"林一"的邀请 → 写评价</li>
-          </ol>
+      <div className="app">
+        <div className="scroll" ref={scrollRef}>
+          {content}
         </div>
-        <div className="phone">
-          <div className="phone-screen">
-            <div className="statusbar">
-              <span className="sb-time">9:41</span>
-              <span className="island" />
-              <span className="sb-right">
-                <span className="sb-sig">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
+        {db.me.onboarded && !top && (
+          <div className="tabbar">
+            {TABS.map((t) => (
+              <button key={t.key} className={'tab' + (tab === t.key ? ' on' : '')} onClick={() => nav.setTab(t.key)}>
+                <span className="tab-ico">
+                  <Icon name={t.icon} size={26} />
+                  {t.key === 'messages' && unread > 0 && <span className="tab-badge">{unread}</span>}
+                  {t.key === 'invite' && pendingInvites > 0 && <span className="tab-badge">{pendingInvites}</span>}
                 </span>
-                <span className="sb-bat" />
-              </span>
-            </div>
-            <div className="scroll" ref={scrollRef}>
-              {content}
-            </div>
-            {db.me.onboarded && !top && (
-              <div className="tabbar">
-                {TABS.map((t) => (
-                  <button key={t.key} className={'tab' + (tab === t.key ? ' on' : '')} onClick={() => nav.setTab(t.key)}>
-                    <span className="tab-ico">
-                      <Icon name={t.icon} size={26} />
-                      {t.key === 'messages' && unread > 0 && <span className="tab-badge">{unread}</span>}
-                      {t.key === 'invite' && pendingInvites > 0 && <span className="tab-badge">{pendingInvites}</span>}
-                    </span>
-                    <span>{t.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="home-indicator" />
-            {sheetNode}
-            {confirmState && (
-              <div className="alert-mask">
-                <div className="alert">
-                  <div className="alert-title">{confirmState.title}</div>
-                  <div className="alert-msg">{confirmState.message}</div>
-                  <div className="alert-btns">
-                    <button
-                      onClick={() => {
-                        confirmState.resolve(false)
-                        setConfirmState(null)
-                      }}
-                    >
-                      {confirmState.cancel || '取消'}
-                    </button>
-                    <button
-                      className={confirmState.danger ? 'danger' : 'b'}
-                      onClick={() => {
-                        confirmState.resolve(true)
-                        setConfirmState(null)
-                      }}
-                    >
-                      {confirmState.ok || '确定'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-            {toastMsg && <div className="toast">{toastMsg}</div>}
+                <span>{t.label}</span>
+              </button>
+            ))}
           </div>
-        </div>
+        )}
+        {sheetNode}
+        {confirmState && (
+          <div className="alert-mask">
+            <div className="alert">
+              <div className="alert-title">{confirmState.title}</div>
+              <div className="alert-msg">{confirmState.message}</div>
+              <div className="alert-btns">
+                <button
+                  onClick={() => {
+                    confirmState.resolve(false)
+                    setConfirmState(null)
+                  }}
+                >
+                  {confirmState.cancel || '取消'}
+                </button>
+                <button
+                  className={confirmState.danger ? 'danger' : 'b'}
+                  onClick={() => {
+                    confirmState.resolve(true)
+                    setConfirmState(null)
+                  }}
+                >
+                  {confirmState.ok || '确定'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {toastMsg && <div className="toast">{toastMsg}</div>}
       </div>
       <SpeedInsights />
     </NavCtx.Provider>

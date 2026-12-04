@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { DIMENSIONS, GUIDE_QUESTIONS, TAGS_NEGATIVE, TAGS_POSITIVE, type DimKey } from '../data/constants'
-import { ApiError, approveManual, sendInvite, submitReview, useDB } from '../api/mock'
+import { ApiError, sendInvite, submitReview, useDB } from '../api/mock'
 import { Avatar, ImagePicker, NavBar, Segmented, Switch } from '../components/ui'
 import { privacyHints } from '../data/seed'
 import type { Img } from '../data/types'
@@ -293,17 +293,6 @@ export function ReviewDone({ id, audit, targetId }: { id: string; audit: string;
         <div className="muted center">
           {audit === 'manual' && r?.status === 'reviewing' ? '内容可能涉及单位、学校或收入，人工审核通常 2 小时内完成' : r?.anon === false ? '这条评价显示你的昵称，随时可以在评价详情里改回匿名' : '所有人只看到"一位前任"，随时可以在评价详情里改为显示昵称'}
         </div>
-        {r?.status === 'reviewing' && (
-          <button
-            className="btn"
-            onClick={async () => {
-              await approveManual(id)
-              nav.toast('（演示）人工审核通过，已公开')
-            }}
-          >
-            （演示）模拟人审通过
-          </button>
-        )}
         <button className="btn" onClick={() => nav.push('review', { id })}>
           查看我写的评价
         </button>

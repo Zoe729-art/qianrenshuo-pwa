@@ -280,7 +280,7 @@ export function TopicPage({ id }: { id: string }) {
 
   return (
     <div className="page">
-      <NavBar title="话题" right={<button className="link-btn" onClick={() => nav.push('topicOps', { topicId: id })}>运营后台</button>} />
+      <NavBar title="话题" />
       <div className="topic-hero">
         <div className="topic-hero-name">#{t.name}</div>
         <div className="muted small">
