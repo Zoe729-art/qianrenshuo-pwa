@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { SpeedInsights } from '@vercel/speed-insights/react'
+import { Analytics } from '@vercel/analytics/react'
 import { currentAccount, currentDevice, maskPhone, switchDevice, useDB } from './api/mock'
 import { DEVICES } from './data/seed'
 import { NavCtx, type Nav, type Route, type Tab } from './nav'
@@ -151,6 +151,7 @@ export default function App() {
 
   return (
     <NavCtx.Provider value={nav}>
+      <Analytics />
       <div className="stage">
         <div className="stage-side">
           <div className="stage-title">《前任说》iOS 可点击原型</div>
