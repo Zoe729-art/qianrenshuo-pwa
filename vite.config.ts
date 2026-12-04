@@ -1,11 +1,31 @@
+import { rmSync } from 'node:fs'
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// 原型点选脚本 public/overlay-client.js 只在 dev 下注入，构建产物中移除
+const OVERLAY = 'overlay-client.js'
+const devOnlyOverlay: Plugin[] = [
+  {
+    name: 'overlay-client:serve',
+    apply: 'serve',
+    transformIndexHtml: () => [{ tag: 'script', attrs: { src: `/${OVERLAY}` }, injectTo: 'body' }],
+  },
+  {
+    name: 'overlay-client:build',
+    apply: 'build',
+    writeBundle(options) {
+      rmSync(resolve(options.dir ?? 'dist', OVERLAY), { force: true })
+    },
+  },
+]
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
+    ...devOnlyOverlay,
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
