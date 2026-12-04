@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { TOPICS, currentWeeklyTopic, evergreenTopics, archivedTopics } from '../data/constants'
+import { TOPICS, currentWeeklyTopic } from '../data/constants'
 import { topicOp, useDB } from '../api/mock'
 import { NavBar, Empty } from '../components/ui'
 import { relTime } from '../data/seed'
@@ -63,10 +63,7 @@ function StoryRow({ story, onDone }: { story: Story; onDone: () => void }) {
 
 export default function OpsConsole({ topicId }: { topicId?: string }) {
   const db = useDB()
-  const nav = useNav()
   const weekly = currentWeeklyTopic()
-  const evergreen = evergreenTopics()
-  const archived = archivedTopics()
   const allTopics = [...TOPICS]
 
   const tid = topicId ?? weekly.id

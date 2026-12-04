@@ -66,7 +66,6 @@ export default function Feed() {
         <div className="list pad">
           {(() => {
             const weekly = currentWeeklyTopic()
-            const evergreen = evergreenTopics()
             const activePlusTopic = [weekly, ...TOPICS.filter((t) => t.type === 'evergreen')]
             return (
               <>
