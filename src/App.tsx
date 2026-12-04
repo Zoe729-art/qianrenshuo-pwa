@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import { currentAccount, currentDevice, maskPhone, switchDevice, useDB } from './api/mock'
 import { DEVICES } from './data/seed'
 import { NavCtx, type Nav, type Route, type Tab } from './nav'
@@ -261,6 +262,7 @@ export default function App() {
           </div>
         </div>
       </div>
+      <SpeedInsights />
     </NavCtx.Provider>
   )
 }
