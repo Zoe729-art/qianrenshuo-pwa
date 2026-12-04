@@ -263,6 +263,7 @@ export default function App() {
           </div>
         </div>
       </div>
+      <SpeedInsights />
     </NavCtx.Provider>
   )
 }
