@@ -152,6 +152,8 @@ export function emptyScoped(): UserScoped {
     viewers: [],
     blocked: [],
     myRelationships: [],
+    watchList: [],
+    blockedPhones: [],
   }
 }
 
@@ -388,6 +390,11 @@ export function createSeed(): DB {
       { startYm: '2021-03', endYm: '2023-06', label: '周屿' },
       { startYm: '2024-01', endYm: '2024-11', label: '链接邀请 · 已认领' },
     ],
+    watchList: [
+      { id: uid('w'), name: '小周', phone: '+8613911112222', phoneMask: '139****2222', createdAt: isoDaysAgo(20), expireAt: isoDaysLater(160) },
+      { id: uid('w'), name: '阿遥', phone: '+8615022223333', phoneMask: '150****3333', createdAt: isoDaysAgo(172), expireAt: isoDaysLater(8) },
+    ],
+    blockedPhones: [],
   }
 
   // 每个用户资料都挂在一个以手机号为唯一凭证的账号下

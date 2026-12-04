@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { AVATARS, DAILY_INVITE_LIMIT, randomAnonName, type ReactionKey } from '../data/constants'
-import { createSeed, DEVICES, emptyScoped, hourFloorIso, isoDaysAgo, isoDaysLater, machineAudit, uid, ymToIndex } from '../data/seed'
-import type { Account, DB, Follow, FollowPrivacy, Img, Review, SentInvite, Story, UserScoped, Visibility } from '../data/types'
+import { AVATARS, BLOCKED_PHONE_LIMIT, DAILY_INVITE_LIMIT, randomAnonName, randomNickname, WATCH_DAILY_ADD_LIMIT, WATCH_KEEP_DAYS, WATCH_LIMIT, type ReactionKey } from '../data/constants'
+import { createSeed, daysLeft, DEVICES, emptyScoped, hourFloorIso, isoDaysAgo, isoDaysLater, machineAudit, uid, ymToIndex } from '../data/seed'
+import type { Account, DB, Follow, FollowPrivacy, Img, Review, SentInvite, Story, UserScoped, Visibility, WatchNumber } from '../data/types'
 
 /**
  * 原型的 Mock 后端：所有"接口"都在前端内存 + localStorage 中完成，
@@ -33,6 +33,9 @@ function load(): DB {
       saved.reviews.forEach((r) => {
         if (r.anon === undefined) r.anon = true
       })
+      // "等 TA 上线"上线前保存的数据
+      if (!saved.watchList) saved.watchList = []
+      if (!saved.blockedPhones) saved.blockedPhones = []
       return saved
     }
   } catch {
@@ -80,7 +83,7 @@ export class ApiError extends Error {}
 
 // ---------------- 账号体系（D28：手机号是唯一凭证） ----------------
 
-const SCOPED_KEYS = ['me', 'sentInvites', 'receivedInvites', 'notices', 'viewers', 'blocked', 'myRelationships'] as const
+const SCOPED_KEYS = ['me', 'sentInvites', 'receivedInvites', 'notices', 'viewers', 'blocked', 'myRelationships', 'watchList', 'blockedPhones'] as const
 const DEACTIVATE_COOLDOWN_DAYS = 180
 const RE_REGISTER_MARK_DAYS = 365
 
@@ -107,7 +110,8 @@ function activate(d: DB, userId: string) {
     d.stash[d.meId] = cur
   }
   const next = (userId && d.stash[userId]) || emptyScoped()
-  SCOPED_KEYS.forEach((k) => ((d as unknown as Record<string, unknown>)[k] = next[k]))
+  const blank = emptyScoped()
+  SCOPED_KEYS.forEach((k) => ((d as unknown as Record<string, unknown>)[k] = next[k] ?? blank[k]))
   if (userId) delete d.stash[userId]
   d.meId = userId
 }
@@ -229,6 +233,8 @@ export async function changePhone(newPhone: string, code: string) {
     const a = d.accounts.find((x) => x.accountId === acc.accountId)!
     a.phone = p
     a.phoneChangedAt = new Date().toISOString()
+    // 换号后按新号码匹配（9.6 节）
+    if (d.me.discoverable) notifyWatchers(d, d.meId)
   })
 }
 
@@ -239,7 +245,17 @@ export async function finishOnboarding(p: { nickname: string; avatar: string; di
     Object.assign(u, { nickname: p.nickname, avatar: p.avatar, gender: p.gender, ageRange: p.ageRange, city: p.city, bio: p.bio })
     d.me.discoverable = p.discoverable
     d.me.onboarded = true
+    if (p.discoverable) notifyWatchers(d, d.meId)
   })
+}
+
+/** 系统生成的昵称：跳过已经被用掉的 */
+export function freshNickname() {
+  for (let i = 0; i < 50; i++) {
+    const n = randomNickname()
+    if (!nicknameTaken(n)) return n
+  }
+  return randomNickname() + Math.floor(Math.random() * 90 + 10)
 }
 
 export function nicknameTaken(name: string) {
@@ -274,6 +290,8 @@ export async function setDiscoverable(v: boolean) {
   await wait(200)
   commit((d) => {
     d.me.discoverable = v
+    if (v) notifyWatchers(d, d.meId)
+    else unmatchWatchers(d, d.meId)
   })
 }
 
@@ -330,6 +348,107 @@ export async function finalizeDeactivate() {
   })
 }
 
+// ---------------- 等 TA 上线（D34） ----------------
+
+export function watchExpired(w: WatchNumber) {
+  return daysLeft(w.expireAt) <= 0
+}
+
+function scopeOf(d: DB, userId: string): UserScoped | undefined {
+  return userId === d.meId ? d : d.stash[userId]
+}
+
+/** 号码对应的用户可以被 viewerPhone 找到：已注册、打开了"可以通过手机号找到我"、没屏蔽对方 */
+function findableUserId(d: DB, phone: string, viewerPhone?: string) {
+  const acc = d.accounts.find((a) => a.phone === phone)
+  if (!acc) return undefined
+  const s = scopeOf(d, acc.userId)
+  if (!s?.me.onboarded || !s.me.discoverable) return undefined
+  if (viewerPhone && (s.blockedPhones ?? []).includes(viewerPhone)) return undefined
+  return acc.userId
+}
+
+/** TA 注册完成或打开"可以通过手机号找到我"时，提醒添加过 TA 号码的人 */
+function notifyWatchers(d: DB, targetUserId: string) {
+  const phone = d.accounts.find((a) => a.userId === targetUserId)?.phone
+  if (!phone) return
+  for (const acc of d.accounts) {
+    if (acc.userId === targetUserId) continue
+    const s = scopeOf(d, acc.userId)
+    const w = s?.watchList?.find((x) => x.phone === phone && !x.matchedUserId && !watchExpired(x))
+    if (!s || !w || !findableUserId(d, phone, acc.phone)) continue
+    w.matchedUserId = targetUserId
+    // 只显示添加者自己填的备注名，不显示对方昵称（D15）
+    s.notices.unshift({ id: uid('n'), type: 'online', title: '你添加的号码上线了', body: `你添加的「${w.name}」也来到前任说了，要邀请 TA 评价你吗？`, at: new Date().toISOString(), read: false, link: { page: 'contacts' } })
+  }
+}
+
+/** TA 关闭"可以通过手机号找到我"或屏蔽了某些号码：从对应的人的列表里退回"等待上线" */
+function unmatchWatchers(d: DB, targetUserId: string, onlyPhones?: string[]) {
+  for (const acc of d.accounts) {
+    if (onlyPhones && !onlyPhones.includes(acc.phone)) continue
+    scopeOf(d, acc.userId)?.watchList?.forEach((w) => {
+      if (w.matchedUserId === targetUserId) w.matchedUserId = undefined
+    })
+  }
+}
+
+export async function addWatchNumber(name: string, phoneInput: string) {
+  await wait()
+  const n = name.trim()
+  if (!n) throw new ApiError('给 TA 写个备注名吧')
+  if (n.length > 12) throw new ApiError('备注名最多 12 个字')
+  const p = normalizePhone(phoneInput)
+  if (!p) throw new ApiError('请输入正确的手机号')
+  const acc = currentAccount()
+  if (acc?.phone === p) throw new ApiError('不能添加自己的手机号')
+  const live = db.watchList.filter((w) => !watchExpired(w))
+  if (live.some((w) => w.phone === p)) throw new ApiError('这个号码已经添加过了')
+  if (live.length >= WATCH_LIMIT) throw new ApiError(`最多添加 ${WATCH_LIMIT} 个号码，可以先删掉一些`)
+  if ((db.me.watchAddsToday ?? 0) >= WATCH_DAILY_ADD_LIMIT) throw new ApiError(`今天已经添加了 ${WATCH_DAILY_ADD_LIMIT} 个号码，明天再来吧`)
+  commit((d) => {
+    d.watchList = d.watchList.filter((w) => !watchExpired(w))
+    d.watchList.unshift({
+      id: uid('w'),
+      name: n,
+      phone: p,
+      phoneMask: maskPhone(p).replace('+86 ', ''),
+      createdAt: new Date().toISOString(),
+      expireAt: isoDaysLater(WATCH_KEEP_DAYS),
+      matchedUserId: findableUserId(d, p, acc?.phone),
+    })
+    d.me.watchAddsToday = (d.me.watchAddsToday ?? 0) + 1
+  })
+}
+
+export async function removeWatchNumber(id: string) {
+  await wait(200)
+  commit((d) => {
+    d.watchList = d.watchList.filter((w) => w.id !== id)
+  })
+}
+
+export async function addBlockedPhone(phoneInput: string) {
+  await wait(200)
+  const p = normalizePhone(phoneInput)
+  if (!p) throw new ApiError('请输入正确的手机号')
+  if (currentAccount()?.phone === p) throw new ApiError('这是你自己的手机号')
+  if (db.blockedPhones.includes(p)) throw new ApiError('这个号码已经在列表里了')
+  if (db.blockedPhones.length >= BLOCKED_PHONE_LIMIT) throw new ApiError(`最多屏蔽 ${BLOCKED_PHONE_LIMIT} 个号码`)
+  commit((d) => {
+    d.blockedPhones.unshift(p)
+    unmatchWatchers(d, d.meId, [p])
+  })
+}
+
+export async function removeBlockedPhone(phone: string) {
+  await wait(200)
+  commit((d) => {
+    d.blockedPhones = d.blockedPhones.filter((x) => x !== phone)
+    if (d.me.discoverable) notifyWatchers(d, d.meId)
+  })
+}
+
 // ---------------- 邀请 ----------------
 
 export function checkConflict(startYm: string, endYm: string, ignoreLabel?: string): string | null {
@@ -356,7 +475,8 @@ function assertInviteQuota() {
 export async function sendInvite(contactId: string, startYm: string, endYm: string) {
   await wait()
   assertInviteQuota()
-  const c = db.contacts.find((x) => x.id === contactId)
+  // 通讯录匹配到的联系人，或"等 TA 上线"里已经上线的号码（D34）
+  const c = db.contacts.find((x) => x.id === contactId) ?? db.watchList.find((w) => w.id === contactId && w.matchedUserId)
   if (!c) throw new ApiError('联系人不存在')
   // 和同一个人的关系（例如刚评价过对方，再反向邀请）不算并行
   const err = checkConflict(startYm, endYm, c.name)
@@ -377,6 +497,8 @@ export async function sendInvite(contactId: string, startYm: string, endYm: stri
       updatedAt: hourFloorIso(),
     })
     d.me.invitesToday += 1
+    // 匹配成功并发出邀请后，号码记录就不再需要
+    d.watchList = d.watchList.filter((w) => w.id !== contactId)
   })
 }
 

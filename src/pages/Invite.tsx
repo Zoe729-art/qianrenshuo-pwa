@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { DAILY_INVITE_LIMIT } from '../data/constants'
-import { ApiError, authorizeContacts, checkConflict, createInviteLink, sendInvite, useDB } from '../api/mock'
+import { DAILY_INVITE_LIMIT, WATCH_KEEP_DAYS, WATCH_LIMIT } from '../data/constants'
+import { addWatchNumber, ApiError, authorizeContacts, checkConflict, createInviteLink, removeWatchNumber, sendInvite, useDB, watchExpired } from '../api/mock'
 import { Avatar, Empty, LargeTitle, NavBar, Segmented, Sheet, YmInput } from '../components/ui'
 import { daysLeft, relTime } from '../data/seed'
 import type { Contact } from '../data/types'
@@ -110,6 +110,106 @@ function InviteSheet({ contact, mode }: { contact?: Contact; mode: 'contact' | '
   )
 }
 
+/** 添加"等 TA 上线"的号码（D34） */
+function AddWatchSheet() {
+  const nav = useNav()
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [ack, setAck] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  return (
+    <Sheet title="添加 TA 的手机号" onClose={() => nav.sheet(null)}>
+      <div className="sheet-note">TA 还没来前任说？先把号码存下来。TA 注册后，如果允许别人通过手机号找到 TA，我们会提醒你去邀请。</div>
+      <div className="field">
+        <input placeholder="备注名，只有你能看到" maxLength={12} value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="field">
+        <span className="field-prefix">+86</span>
+        <input inputMode="numeric" maxLength={11} placeholder="TA 的手机号" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />
+      </div>
+      <div className="sheet-note">
+        · 号码加密保存，只用来在 TA 注册时提醒你，不会给 TA 发短信
+        <br />· 保存 {WATCH_KEEP_DAYS} 天，到期自动删除，你可以随时删除
+        <br />· TA 不会知道是谁添加了 TA
+      </div>
+      <label className="consent">
+        <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+        <span>我确认这是我认识的人</span>
+      </label>
+      {err && <div className="err">{err}</div>}
+      <button
+        className="btn primary big"
+        disabled={!ack || !name.trim() || phone.length !== 11 || busy}
+        onClick={async () => {
+          setBusy(true)
+          setErr('')
+          try {
+            await addWatchNumber(name, phone)
+            nav.sheet(null)
+            nav.toast('已添加，TA 上线时会提醒你')
+          } catch (e) {
+            setErr((e as ApiError).message)
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        {busy ? '请稍候…' : '添加'}
+      </button>
+    </Sheet>
+  )
+}
+
+/** 等 TA 上线（D34）：已上线的可以直接邀请；等待中的不区分"没注册"和"不让找到" */
+function WatchSection() {
+  const db = useDB()
+  const nav = useNav()
+  const list = db.watchList.filter((w) => !watchExpired(w))
+  const ordered = [...list.filter((w) => w.matchedUserId), ...list.filter((w) => !w.matchedUserId)]
+  const full = list.length >= WATCH_LIMIT
+  return (
+    <>
+      <div className="section-label">
+        等 TA 上线 · {list.length}/{WATCH_LIMIT}
+      </div>
+      {ordered.length > 0 && (
+        <div className="cell-group">
+          {ordered.map((w) => (
+            <div key={w.id} className="cell">
+              <div className="avatar contact">{w.name.slice(0, 1)}</div>
+              <div className="cell-main">
+                <div className="cell-title">{w.name}</div>
+                <div className="cell-sub">{w.matchedUserId ? `${w.phoneMask} · 也上线了` : `${w.phoneMask} · 等待上线 · 剩 ${daysLeft(w.expireAt)} 天`}</div>
+              </div>
+              {w.matchedUserId ? (
+                <button className="btn small primary" onClick={() => nav.sheet(<InviteSheet mode="contact" contact={{ id: w.id, name: w.name, phoneMask: w.phoneMask, matchedUserId: w.matchedUserId }} />)}>
+                  邀请评价
+                </button>
+              ) : (
+                <button
+                  className="link-btn"
+                  onClick={async () => {
+                    const ok = await nav.confirm({ title: '删除这个号码？', message: `删除后，「${w.name}」注册时你不会收到提醒。`, ok: '删除', danger: true })
+                    if (!ok) return
+                    await removeWatchNumber(w.id)
+                    nav.toast('已删除')
+                  }}
+                >
+                  删除
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <button className="btn big" disabled={full} onClick={() => nav.sheet(<AddWatchSheet />)}>
+        <Icon name="phone" size={20} /> {full ? `已添加 ${WATCH_LIMIT} 个号码` : '添加 TA 的手机号'}
+      </button>
+    </>
+  )
+}
+
 export default function Invite() {
   const db = useDB()
   const nav = useNav()
@@ -206,6 +306,9 @@ export default function Invite() {
               <Icon name="link" size={18} /> 不授权，复制邀请链接
             </button>
           </Empty>
+          <div className="list">
+            <WatchSection />
+          </div>
         </div>
       )
     const contacts = db.me.contactsAuth === 'partial' ? db.contacts.slice(0, 5) : db.contacts
@@ -237,6 +340,7 @@ export default function Invite() {
         <button className="btn big" onClick={() => nav.sheet(<InviteSheet mode="link" />)}>
           <Icon name="link" size={20} /> TA 还没注册？复制邀请链接
         </button>
+        <WatchSection />
         <div className="muted small center">
           通讯录授权：{db.me.contactsAuth === 'partial' ? '部分联系人' : '全部联系人'} · <a onClick={() => nav.push('privacy')}>管理</a>
         </div>

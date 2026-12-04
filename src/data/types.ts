@@ -158,6 +158,23 @@ export interface Contact {
   matchedUserId?: string
 }
 
+/**
+ * 等 TA 上线（D34）：用户手动添加的熟人号码，TA 注册后提醒添加者。
+ * 真实后端只保存号码的 HMAC 用于比对；原型为了能跑通匹配，保存规范化后的号码。
+ */
+export interface WatchNumber {
+  id: string
+  /** 添加者自己填的备注名，只有添加者能看到 */
+  name: string
+  phone: string
+  phoneMask: string
+  createdAt: string
+  /** 添加后 180 天自动删除 */
+  expireAt: string
+  /** 对方已注册、允许通过手机号找到、且没屏蔽添加者 */
+  matchedUserId?: string
+}
+
 export interface Notice {
   id: string
   type: 'online' | 'invite' | 'review' | 'reply' | 'audit' | 'weekly' | 'access' | 'extension' | 'follow' | 'system'
@@ -187,6 +204,8 @@ export interface Me {
   firstStoryHintShown: boolean
   deactivateAt?: string
   invitesToday: number
+  /** 今天已添加的"等 TA 上线"号码数 */
+  watchAddsToday?: number
 }
 
 export interface Relationship {
@@ -251,6 +270,9 @@ export interface UserScoped {
   viewers: Viewer[]
   blocked: string[]
   myRelationships: Relationship[]
+  watchList: WatchNumber[]
+  /** "不让这些号码找到我"：规范化后的手机号 */
+  blockedPhones: string[]
 }
 
 export interface DB extends UserScoped {

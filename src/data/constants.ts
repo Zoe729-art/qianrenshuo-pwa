@@ -172,6 +172,12 @@ export const AGE_RANGES = ['18-24', '25-29', '30-34', '35-39', '40+']
 
 export const DAILY_INVITE_LIMIT = 5
 
+/** 等 TA 上线（D34） */
+export const WATCH_LIMIT = 20
+export const WATCH_KEEP_DAYS = 180
+export const WATCH_DAILY_ADD_LIMIT = 10
+export const BLOCKED_PHONE_LIMIT = 50
+
 /** 原型里的"今天"，与 PRD 日期保持一致 */
 export const TODAY = new Date('2026-12-01T10:00:00+08:00')
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { AGE_RANGES, AVATARS, CITIES, pick, randomNickname } from '../data/constants'
-import { finishOnboarding, login, sendCode, useDB, validateNickname } from '../api/mock'
+import { AGE_RANGES, AVATARS, CITIES, pick } from '../data/constants'
+import { finishOnboarding, freshNickname, login, sendCode, useDB, validateNickname } from '../api/mock'
 import { Avatar, Switch } from '../components/ui'
 import { useNav } from '../nav'
 import { Icon } from '../components/doodle'
@@ -20,7 +20,7 @@ export default function Onboarding() {
   const [err, setErr] = useState('')
   const [agree, setAgree] = useState({ age: false, terms: false, sensitive: false })
   const [discoverable, setDiscoverable] = useState(true)
-  const [nickname, setNickname] = useState(randomNickname())
+  const [nickname, setNickname] = useState(freshNickname())
   const [custom, setCustom] = useState(false)
   const [avatar, setAvatar] = useState(pick(AVATARS))
   const [gender, setGender] = useState<'男' | '女' | '不展示'>('不展示')
@@ -163,7 +163,7 @@ export default function Onboarding() {
           <Icon name="contacts" size={64} />
         </div>
         <div className="ob-h">可以通过手机号找到我</div>
-        <div className="ob-sub">通讯录里存了你手机号的人，会看到"你也在前任说"，并可以邀请你评价 TA。</div>
+        <div className="ob-sub">通讯录里存了你手机号、或者添加过你手机号的人，会看到"你也在前任说"，并可以邀请你评价 TA。</div>
         <div className="cell-group">
           <div className="cell">
             <div className="cell-main">
@@ -202,7 +202,7 @@ export default function Onboarding() {
             className="btn"
             onClick={() => {
               setCustom(false)
-              setNickname(randomNickname())
+              setNickname(freshNickname())
               setAvatar(pick(AVATARS.filter((x) => x !== avatar)))
             }}
           >

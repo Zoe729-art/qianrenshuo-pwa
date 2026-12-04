@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { AGE_RANGES, CITIES } from '../data/constants'
+import { AGE_RANGES, BLOCKED_PHONE_LIMIT, CITIES } from '../data/constants'
 import {
+  addBlockedPhone,
   ApiError,
   authorizeContacts,
   cancelDeactivate,
@@ -10,6 +11,7 @@ import {
   kickDevice,
   logout,
   maskPhone,
+  removeBlockedPhone,
   requestDeactivate,
   revokeViewer,
   sendCode,
@@ -161,6 +163,7 @@ export function Privacy() {
               }}
             />
           </div>
+          <Cell title="不让这些号码找到我" sub="这些号码的主人不会匹配到你，也不会收到你上线的提醒" detail={`${db.blockedPhones.length} 个`} onClick={() => nav.push('blockedPhones')} />
         </div>
 
         <div className="section-label">关注</div>
@@ -216,6 +219,72 @@ export function Privacy() {
           </div>
         </div>
         <div className="note">只上传手机号的加密值用于匹配，不上传姓名；匹配完不保存你的通讯录。</div>
+      </div>
+    </div>
+  )
+}
+
+/** 不让这些号码找到我（D34）：通讯录匹配和"等 TA 上线"都不会把我匹配给这些号码 */
+export function BlockedPhones() {
+  const db = useDB()
+  const nav = useNav()
+  const [phone, setPhone] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  return (
+    <div className="page">
+      <NavBar title="不让这些号码找到我" />
+      <div className="pad">
+        <div className="note">用这些号码注册的人，不会在通讯录里匹配到你，添加过你号码的也不会收到你上线的提醒。对方不会知道被你屏蔽了。</div>
+        <div className="field">
+          <span className="field-prefix">+86</span>
+          <input inputMode="numeric" maxLength={11} placeholder="手机号" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />
+        </div>
+        {err && <div className="err">{err}</div>}
+        <button
+          className="btn primary big"
+          disabled={phone.length !== 11 || busy}
+          onClick={async () => {
+            setBusy(true)
+            setErr('')
+            try {
+              await addBlockedPhone(phone)
+              setPhone('')
+              nav.toast('已添加')
+            } catch (e) {
+              setErr((e as ApiError).message)
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          添加
+        </button>
+        <div className="section-label">
+          已屏蔽 · {db.blockedPhones.length}/{BLOCKED_PHONE_LIMIT}
+        </div>
+        {db.blockedPhones.length === 0 ? (
+          <Empty icon="shield" text="还没有屏蔽任何号码" />
+        ) : (
+          <div className="cell-group">
+            {db.blockedPhones.map((p) => (
+              <div key={p} className="cell">
+                <div className="cell-main">
+                  <div className="cell-title">{maskPhone(p)}</div>
+                </div>
+                <button
+                  className="link-btn"
+                  onClick={async () => {
+                    await removeBlockedPhone(p)
+                    nav.toast('已移除')
+                  }}
+                >
+                  移除
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

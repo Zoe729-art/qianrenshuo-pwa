@@ -10,7 +10,7 @@ import Messages from './pages/Messages'
 import Onboarding from './pages/Onboarding'
 import Profile, { MyProfileTab } from './pages/Profile'
 import ReviewDetail from './pages/ReviewDetail'
-import Settings, { AccountPage, ChangePhone, Deactivate, EditProfile, MyReviews, Privacy, Rules, Viewers } from './pages/Settings'
+import Settings, { AccountPage, BlockedPhones, ChangePhone, Deactivate, EditProfile, MyReviews, Privacy, Rules, Viewers } from './pages/Settings'
 import WriteStory, { ArchivedTopics, MyStories, StoryDetail, TopicPage } from './pages/Story'
 import WriteReview, { ReviewDone } from './pages/WriteReview'
 import { FollowsPage, UserFollowsPage } from './pages/Follow'
@@ -48,6 +48,8 @@ function renderRoute(r: Route): ReactNode {
       return <EditProfile />
     case 'privacy':
       return <Privacy />
+    case 'blockedPhones':
+      return <BlockedPhones />
     case 'viewers':
       return <Viewers />
     case 'myReviews':
